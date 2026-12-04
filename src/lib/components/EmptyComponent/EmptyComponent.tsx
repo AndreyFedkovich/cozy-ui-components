@@ -1,6 +1,7 @@
 import React, { ReactNode } from "react";
 import cn from "classnames";
 import { EmptyIcon } from "../../icons";
+import { useCozyUILocale } from "../../locale";
 import css from "./EmptyComponent.module.scss";
 
 interface EmptyComponentProps {
@@ -15,17 +16,19 @@ interface EmptyComponentProps {
 
 export const EmptyComponent: React.FC<EmptyComponentProps> = ({
   svg = <EmptyIcon />,
-  title = "Нет данных для отображения",
+  title,
   description,
   subtitle,
   content,
   className,
 }) => {
+  const { messages } = useCozyUILocale();
+  const resolvedTitle = title ?? messages.empty.title;
   const secondary = description ?? subtitle;
   return (
     <div className={cn(css.emptyComponent, className)}>
       <div className={css.svgWrapper}>{svg}</div>
-      {title && <span className={css.title}>{title}</span>}
+      {resolvedTitle && <span className={css.title}>{resolvedTitle}</span>}
       {secondary && <span className={css.subtitle}>{secondary}</span>}
       {content && content}
     </div>

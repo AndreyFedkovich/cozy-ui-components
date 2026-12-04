@@ -28,6 +28,7 @@ import {
   CancelIcon,
   ArrowDownIcon,
 } from "../../icons";
+import { useCozyUILocale } from "../../locale";
 import type { CustomOption } from "../Select/Select";
 import css from "./CommentFeed.module.scss";
 
@@ -333,8 +334,8 @@ function ConfirmDialog({
   open,
   title,
   message,
-  confirmText = "Удалить",
-  cancelText = "Отмена",
+  confirmText,
+  cancelText,
   danger = true,
   onConfirm,
   onClose,
@@ -348,6 +349,7 @@ function ConfirmDialog({
   onConfirm: () => void;
   onClose: () => void;
 }) {
+  const { messages } = useCozyUILocale();
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:rounded-2xl">
@@ -357,10 +359,10 @@ function ConfirmDialog({
         <div className={css.dialogContent}>{message}</div>
         <DialogFooter className={css.dialogActions}>
           <Button variant="secondary" onClick={onClose}>
-            {cancelText}
+            {cancelText ?? messages.commentFeed.cancel}
           </Button>
           <Button variant={danger ? "danger" : "primary"} onClick={onConfirm}>
-            {confirmText}
+            {confirmText ?? messages.commentFeed.delete}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -405,6 +407,8 @@ function CommentForm({
   onCancel?: () => void;
   submitting?: boolean;
 }) {
+  const { messages } = useCozyUILocale();
+  const cf = messages.commentFeed;
   const [text, setText] = useState(initialText);
   const [attachments, setAttachments] = useState<CommentAttachment[]>(initialAttachments);
   const [recipients, setRecipients] = useState<CommentAuthor[]>(initialRecipients);
@@ -460,7 +464,7 @@ function CommentForm({
     >
       <textarea
         className={css.textarea}
-        placeholder={placeholder ?? "Напишите комментарий..."}
+        placeholder={placeholder ?? cf.placeholderShort}
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
@@ -472,7 +476,7 @@ function CommentForm({
               {r.name}
               <button
                 type="button"
-                aria-label="Удалить получателя"
+                aria-label={cf.removeRecipientAria}
                 onClick={() => setRecipients((prev) => prev.filter((p) => p.id !== r.id))}
               >
                 <CrossIcon />
@@ -491,7 +495,7 @@ function CommentForm({
               <button
                 type="button"
                 className={css.attachmentRemove}
-                aria-label="Удалить вложение"
+                aria-label={cf.removeAttachmentAria}
                 onClick={() => setAttachmentToRemove(att)}
               >
                 <CrossIcon />
@@ -512,7 +516,7 @@ function CommentForm({
                 disabled={uploading}
               >
                 <DownloadIcon style={{ transform: "rotate(180deg)" }} />
-                {uploading ? "Загрузка..." : "Прикрепить файл"}
+                {uploading ? cf.uploading : cf.attachFile}
               </button>
               <input
                 ref={fileRef}
@@ -529,11 +533,11 @@ function CommentForm({
               value={null}
               placeholder={
                 recipients.length > 0
-                  ? `Ознакомители (${recipients.length})`
-                  : "Ознакомители"
+                  ? cf.recipientsCount(recipients.length)
+                  : cf.recipients
               }
-              title="Добавить ознакомителя"
-              searchPlaceholder="Поиск сотрудника"
+              title={cf.addRecipientTitle}
+              searchPlaceholder={cf.searchEmployee}
               selectButtonText=""
               loadOptions={recipientsSource}
               excludeIds={recipients.map((item) => item.id)}
@@ -555,7 +559,7 @@ function CommentForm({
         <div className={css.formActions}>
           {onCancel && (
             <Button variant="secondary" size="small" onClick={onCancel}>
-              Отмена
+              {cf.cancel}
             </Button>
           )}
           <Button
@@ -565,15 +569,15 @@ function CommentForm({
             loading={submitting}
             disabled={!text.trim() || submitting}
           >
-            {submitLabel ?? (mode === "edit" ? "Сохранить" : "Отправить")}
+            {submitLabel ?? (mode === "edit" ? cf.save : cf.send)}
           </Button>
         </div>
       </div>
 
       <ConfirmDialog
         open={!!attachmentToRemove}
-        title="Удалить вложение?"
-        message={`«${attachmentToRemove?.name ?? ""}» будет удалено без возможности восстановления.`}
+        title={cf.deleteAttachmentTitle}
+        message={cf.deleteAttachmentMessage(attachmentToRemove?.name ?? "")}
         onConfirm={confirmRemoveAttachment}
         onClose={() => setAttachmentToRemove(null)}
       />
@@ -604,6 +608,8 @@ type ItemContext = {
 };
 
 function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
+  const { messages } = useCozyUILocale();
+  const cf = messages.commentFeed;
   const [expanded, setExpanded] = useState(false);
   const [replyOpen, setReplyOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
@@ -716,12 +722,14 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
               <span className={css.author}>{comment.author.name}</span>
               <span className={css.date}>{formatDate(comment.createdAt)}</span>
               {comment.editedAt && !comment.deleted && (
-                <span className={css.editedTag}>(изм. {formatDate(comment.editedAt)})</span>
+                <span className={css.editedTag}>
+                  {cf.editedTag(formatDate(comment.editedAt))}
+                </span>
               )}
             </div>
 
             <div className={css.text}>
-              {comment.deleted ? "Комментарий удалён" : comment.text}
+              {comment.deleted ? cf.commentDeleted : comment.text}
             </div>
 
             {!comment.deleted && comment.attachments && comment.attachments.length > 0 && (
@@ -744,7 +752,7 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
             {!comment.deleted && comment.recipients && comment.recipients.length > 0 && (
               <div className={css.recipients} title={comment.recipients.map((r) => r.name).join(", ")}>
                 <EnvelopIcon />
-                Уведомлены: {comment.recipients.map((r) => r.name).join(", ")}
+                {cf.notified} {comment.recipients.map((r) => r.name).join(", ")}
               </div>
             )}
 
@@ -755,8 +763,8 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
                     type="button"
                     className={css.iconButton}
                     onClick={() => setReplyOpen((v) => !v)}
-                    title="Ответить"
-                    aria-label="Ответить"
+                    title={cf.reply}
+                    aria-label={cf.reply}
                   >
                     <ChatIcon />
                   </button>
@@ -766,8 +774,8 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
                     type="button"
                     className={css.iconButton}
                     onClick={() => setEditOpen(true)}
-                    title="Редактировать"
-                    aria-label="Редактировать"
+                    title={cf.edit}
+                    aria-label={cf.edit}
                   >
                     <EditIcon />
                   </button>
@@ -777,8 +785,8 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
                     type="button"
                     className={cn(css.iconButton, css.iconButton_danger)}
                     onClick={() => setConfirmDelete(true)}
-                    title="Удалить"
-                    aria-label="Удалить"
+                    title={cf.delete}
+                    aria-label={cf.delete}
                   >
                     <CancelIcon />
                   </button>
@@ -799,7 +807,7 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
                 transition: "transform 0.15s ease",
               }}
             />
-            {expanded ? "Скрыть ответы" : `Показать ответы (${comment.repliesCount})`}
+            {expanded ? cf.hideReplies : cf.showReplies(comment.repliesCount)}
             {childBranch?.loading && (
               <span className={css.branchSpinner}>
                 <Spinner size="extraSmall" />
@@ -811,7 +819,7 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
         {replyOpen && (
           <CommentForm
             mode="reply"
-            placeholder={`Ответить ${comment.author.name}…`}
+            placeholder={cf.replyTo(comment.author.name)}
             recipientsSource={ctx.recipientsSource}
             onUploadAttachment={ctx.onUploadAttachment}
             onDeleteAttachment={ctx.onDeleteAttachment}
@@ -835,7 +843,7 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
                 ) : (
                   <ArrowDownIcon style={{ transform: "rotate(180deg)", width: 12, height: 12 }} />
                 )}
-                Показать предыдущие ({childBranch.loadedFrom})
+                {cf.showPrevious(childBranch.loadedFrom)}
               </button>
             )}
             {childBranch.items.map((child) => (
@@ -847,8 +855,8 @@ function CommentItem({ comment, ctx }: { comment: Comment; ctx: ItemContext }) {
 
       <ConfirmDialog
         open={confirmDelete}
-        title="Удалить комментарий?"
-        message="Это действие нельзя отменить."
+        title={cf.deleteCommentTitle}
+        message={cf.deleteCommentMessage}
         onConfirm={async () => {
           setConfirmDelete(false);
           await ctx.deleteComment(comment);
@@ -877,15 +885,23 @@ export const CommentFeed = forwardRef<CommentFeedHandle, CommentFeedProps>(funct
     permissions = { canCreate: true, canReply: true },
     editWindowMs = DEFAULT_EDIT_WINDOW_MS,
     pageSize = DEFAULT_PAGE_SIZE,
-    title = "Комментарии",
-    eyebrow = "Discussion",
-    placeholder = "Поделитесь мнением или задайте вопрос...",
-    emptyTitle = "Пока нет комментариев",
-    emptySubtitle = "Будьте первым, кто напишет.",
+    title,
+    eyebrow,
+    placeholder,
+    emptyTitle,
+    emptySubtitle,
     className,
   },
   ref,
 ) {
+  const { messages } = useCozyUILocale();
+  const cf = messages.commentFeed;
+  const resolvedTitle = title ?? cf.title;
+  const resolvedEyebrow = eyebrow ?? cf.eyebrow;
+  const resolvedPlaceholder = placeholder ?? cf.placeholder;
+  const resolvedEmptyTitle = emptyTitle ?? cf.emptyTitle;
+  const resolvedEmptySubtitle = emptySubtitle ?? cf.emptySubtitle;
+
   const {
     branches,
     loadInitial,
@@ -1055,8 +1071,8 @@ export const CommentFeed = forwardRef<CommentFeedHandle, CommentFeedProps>(funct
     <div className={cn(css.root, className)}>
       <div className={css.header}>
         <div className={css.headerText}>
-          <span className={css.eyebrow}>{eyebrow}</span>
-          <span className={css.title}>{title}</span>
+          <span className={css.eyebrow}>{resolvedEyebrow}</span>
+          <span className={css.title}>{resolvedTitle}</span>
         </div>
         {root && <span className={css.counter}>{root.total}</span>}
       </div>
@@ -1064,8 +1080,8 @@ export const CommentFeed = forwardRef<CommentFeedHandle, CommentFeedProps>(funct
       {canCreate && onCreate && (
         <CommentForm
           mode="root"
-          placeholder={placeholder}
-          submitLabel="Опубликовать"
+          placeholder={resolvedPlaceholder}
+          submitLabel={cf.publish}
           recipientsSource={recipientsSource}
           onUploadAttachment={onUploadAttachment}
           onDeleteAttachment={onDeleteAttachment}
@@ -1098,13 +1114,13 @@ export const CommentFeed = forwardRef<CommentFeedHandle, CommentFeedProps>(funct
           ) : (
             <ArrowDownIcon style={{ transform: "rotate(180deg)", width: 12, height: 12 }} />
           )}
-          Показать предыдущие ({root.loadedFrom})
+          {cf.showPrevious(root.loadedFrom)}
         </button>
       )}
 
       {root && root.items.length === 0 && !root.loading && (
         <div className={css.empty}>
-          <EmptyComponent title={emptyTitle} subtitle={emptySubtitle} />
+          <EmptyComponent title={resolvedEmptyTitle} subtitle={resolvedEmptySubtitle} />
         </div>
       )}
 

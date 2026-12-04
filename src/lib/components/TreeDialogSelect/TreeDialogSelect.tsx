@@ -28,6 +28,7 @@ import { FieldLabel } from "../FieldLabel/FieldLabel";
 import { Spinner } from "../Spinner/Spinner";
 import { Tag } from "../Tag/Tag";
 import { ArrowDownIcon, CrossIcon, SearchIcon } from "../../icons";
+import { useCozyUILocale } from "../../locale";
 import css from "./TreeDialogSelect.module.scss";
 
 const DEFAULT_DEBOUNCE_MS = 350;
@@ -208,7 +209,7 @@ interface TreeDialogSelectShared<T, S extends string | number>
   selectButtonText?: string;
   closeButtonText?: string;
   confirmButtonText?: string;
-  /** Label for the manual-add action (footer + empty state). Default: `"Добавить вручную"`. */
+  /** Label for the manual-add action (footer + empty state). Defaults from locale. */
   manualButtonText?: string;
   /**
    * When provided, shows a manual-add action in the dialog footer and (when search
@@ -268,12 +269,12 @@ export const TreeDialogSelect = <T, S extends string | number>({
   label,
   tooltipContent,
   tooltipPopperClassName,
-  title = "Выбор элемента",
-  searchPlaceholder = "Введите запрос",
-  selectButtonText = "Выбрать",
-  closeButtonText = "Закрыть",
-  confirmButtonText = "Выбрать",
-  manualButtonText = "Добавить вручную",
+  title,
+  searchPlaceholder,
+  selectButtonText,
+  closeButtonText,
+  confirmButtonText,
+  manualButtonText,
   onManualAdd,
   debounceMs = DEFAULT_DEBOUNCE_MS,
   disabled,
@@ -290,6 +291,19 @@ export const TreeDialogSelect = <T, S extends string | number>({
   isNodeSelectable,
   mode = "single",
 }: TreeDialogSelectComponentProps<T, S>) => {
+  const { messages } = useCozyUILocale();
+  const resolvedTitle = title ?? messages.treeDialogSelect.title;
+  const resolvedSearchPlaceholder =
+    searchPlaceholder ?? messages.treeDialogSelect.searchPlaceholder;
+  const resolvedSelectButtonText =
+    selectButtonText ?? messages.treeDialogSelect.selectButtonText;
+  const resolvedCloseButtonText =
+    closeButtonText ?? messages.treeDialogSelect.closeButtonText;
+  const resolvedConfirmButtonText =
+    confirmButtonText ?? messages.treeDialogSelect.confirmButtonText;
+  const resolvedManualButtonText =
+    manualButtonText ?? messages.treeDialogSelect.manualButtonText;
+
   const isMultiple = mode === "multiple";
   const multipleValue = (
     isMultiple
@@ -825,7 +839,11 @@ export const TreeDialogSelect = <T, S extends string | number>({
                 e.stopPropagation();
                 toggleExpand(node);
               }}
-              aria-label={isNodeExpanded ? "Свернуть" : "Раскрыть"}
+              aria-label={
+                isNodeExpanded
+                  ? messages.treeDialogSelect.collapse
+                  : messages.treeDialogSelect.expand
+              }
             >
               <ArrowDownIcon />
             </button>
@@ -942,7 +960,7 @@ export const TreeDialogSelect = <T, S extends string | number>({
             <Button
               variant="text"
               className={css.clearButton}
-              aria-label="Очистить выбранное значение"
+              aria-label={messages.treeDialogSelect.clearAria}
               onClick={(event) => {
                 event.stopPropagation();
                 onClear();
@@ -960,7 +978,7 @@ export const TreeDialogSelect = <T, S extends string | number>({
               handleOpenChange(true);
             }}
           >
-            {selectButtonText}
+            {resolvedSelectButtonText}
           </Button>
         </span>
       </div>
@@ -968,7 +986,7 @@ export const TreeDialogSelect = <T, S extends string | number>({
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className={css.dialogContent}>
           <DialogHeader className={css.dialogHeader}>
-            <DialogTitle className={css.dialogTitle}>{title}</DialogTitle>
+            <DialogTitle className={css.dialogTitle}>{resolvedTitle}</DialogTitle>
           </DialogHeader>
 
           <div className={css.search}>
@@ -977,7 +995,7 @@ export const TreeDialogSelect = <T, S extends string | number>({
               className={css.searchInput}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder={searchPlaceholder}
+              placeholder={resolvedSearchPlaceholder}
               autoFocus
             />
             {showSearchSpinner && <Spinner size="extraSmall" className={css.searchSpinner} />}
@@ -991,12 +1009,12 @@ export const TreeDialogSelect = <T, S extends string | number>({
             ) : showEmpty ? (
               <div className={css.emptyState}>
                 <EmptyComponent
-                  title="Ничего не найдено"
-                  subtitle="Попробуйте изменить поисковый запрос"
+                  title={messages.treeDialogSelect.nothingFound}
+                  subtitle={messages.treeDialogSelect.tryDifferentQuery}
                   content={
                     showEmptyManualAdd ? (
                       <Button variant="link" onClick={handleManualAdd}>
-                        {manualButtonText}
+                        {resolvedManualButtonText}
                       </Button>
                     ) : undefined
                   }
@@ -1011,14 +1029,14 @@ export const TreeDialogSelect = <T, S extends string | number>({
             <div className={css.footerActions}>
               {onManualAdd && (
                 <Button variant="primary" disabled={!trimmedSearch} onClick={handleManualAdd}>
-                  {manualButtonText}
+                  {resolvedManualButtonText}
                 </Button>
               )}
               <Button variant="secondary" onClick={() => handleOpenChange(false)}>
-                {closeButtonText}
+                {resolvedCloseButtonText}
               </Button>
               <Button variant="primary" disabled={isConfirmDisabled} onClick={handleConfirm}>
-                {confirmButtonText}
+                {resolvedConfirmButtonText}
               </Button>
             </div>
           </DialogFooter>

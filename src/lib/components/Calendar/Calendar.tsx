@@ -15,6 +15,7 @@ import {
   type FieldValidationProps,
   type ValueFieldCallbacks,
 } from "../../helpers/validation";
+import { useCozyUILocale } from "../../locale";
 import { FieldLabel } from "../FieldLabel/FieldLabel";
 import {
   formatDdMmYyyy,
@@ -23,6 +24,8 @@ import {
   toYmdString,
 } from "./date-utils";
 import css from "./Calendar.module.scss";
+import { enUS as dateFnsEnUS } from "date-fns/locale/en-US";
+import { ru as dateFnsRu } from "date-fns/locale/ru";
 
 export interface CalendarProps
   extends ValueFieldCallbacks<string | null>,
@@ -59,6 +62,8 @@ export const Calendar = ({
   tooltipPopperClassName,
   className,
 }: CalendarProps) => {
+  const { locale, messages } = useCozyUILocale();
+  const dayPickerLocale = locale === "ru-RU" ? dateFnsRu : dateFnsEnUS;
   const field = useFieldPresentation({
     error,
     suppressError,
@@ -114,7 +119,7 @@ export const Calendar = ({
             )}
           >
             <span className={css.triggerValue}>
-              {display || "Выберите дату"}
+              {display || messages.calendar.placeholder}
             </span>
             <CalendarIcon className={css.triggerIcon} aria-hidden />
           </button>
@@ -127,6 +132,7 @@ export const Calendar = ({
         >
           <DayPicker
             mode="single"
+            locale={dayPickerLocale}
             selected={selected}
             onSelect={(d) => {
               if (!d) {

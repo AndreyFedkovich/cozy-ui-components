@@ -19,6 +19,7 @@ import {
 import { FieldLabel } from "../FieldLabel/FieldLabel";
 import { Spinner } from "../Spinner/Spinner";
 import { CrossIcon, SearchIcon } from "../../icons";
+import { useCozyUILocale } from "../../locale";
 import type { CustomOption } from "../Select/Select";
 import css from "./DialogSelect.module.scss";
 
@@ -96,11 +97,11 @@ export const DialogSelect = <T, S extends string | number>({
   label,
   tooltipContent,
   tooltipPopperClassName,
-  title = "Поиск сотрудника",
-  searchPlaceholder = "Введите запрос",
-  selectButtonText = "Выбрать",
-  closeButtonText = "Закрыть",
-  manualButtonText = "Добавить вручную",
+  title,
+  searchPlaceholder,
+  selectButtonText,
+  closeButtonText,
+  manualButtonText,
   onManualAdd,
   pageSize = DEFAULT_PAGE_SIZE,
   debounceMs = DEFAULT_DEBOUNCE_MS,
@@ -113,6 +114,17 @@ export const DialogSelect = <T, S extends string | number>({
   inputClassName,
   selectedOptionRender,
 }: DialogSelectProps<T, S>) => {
+  const { messages } = useCozyUILocale();
+  const resolvedTitle = title ?? messages.dialogSelect.title;
+  const resolvedSearchPlaceholder =
+    searchPlaceholder ?? messages.dialogSelect.searchPlaceholder;
+  const resolvedSelectButtonText =
+    selectButtonText ?? messages.dialogSelect.selectButtonText;
+  const resolvedCloseButtonText =
+    closeButtonText ?? messages.dialogSelect.closeButtonText;
+  const resolvedManualButtonText =
+    manualButtonText ?? messages.dialogSelect.manualButtonText;
+
   const field = useFieldPresentation({
     error,
     suppressError,
@@ -140,19 +152,19 @@ export const DialogSelect = <T, S extends string | number>({
       columns ?? [
         {
           key: "label",
-          title: "ФИО сотрудника",
+          title: messages.dialogSelect.columnFullName,
           render: (option) => option.label,
         },
         {
           key: "birthDate",
-          title: "День рождения",
+          title: messages.dialogSelect.columnBirthDate,
           render: (option) => {
             const meta = option.meta as { birthDate?: ReactNode } | undefined;
-            return meta?.birthDate ?? "—";
+            return meta?.birthDate ?? messages.common.emptyDash;
           },
         },
       ],
-    [columns],
+    [columns, messages],
   );
 
   const totalPages = total ? Math.max(1, Math.ceil(total / pageSize)) : undefined;
@@ -267,7 +279,7 @@ export const DialogSelect = <T, S extends string | number>({
             <Button
               variant="text"
               className={css.clearButton}
-              aria-label="Очистить выбранное значение"
+              aria-label={messages.dialogSelect.clearAria}
               onClick={(event) => {
                 event.stopPropagation();
                 onClear();
@@ -285,7 +297,7 @@ export const DialogSelect = <T, S extends string | number>({
               handleOpenChange(true);
             }}
           >
-            {selectButtonText}
+            {resolvedSelectButtonText}
           </Button>
         </span>
       </div>
@@ -293,7 +305,7 @@ export const DialogSelect = <T, S extends string | number>({
       <Dialog open={isOpen} onOpenChange={handleOpenChange}>
         <DialogContent className={css.dialogContent}>
           <DialogHeader className={css.dialogHeader}>
-            <DialogTitle className={css.dialogTitle}>{title}</DialogTitle>
+            <DialogTitle className={css.dialogTitle}>{resolvedTitle}</DialogTitle>
           </DialogHeader>
 
           <div className={css.search}>
@@ -302,7 +314,7 @@ export const DialogSelect = <T, S extends string | number>({
               className={css.searchInput}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder={searchPlaceholder}
+              placeholder={resolvedSearchPlaceholder}
               autoFocus
             />
             {isLoading && <Spinner size="extraSmall" className={css.searchSpinner} />}
@@ -343,8 +355,8 @@ export const DialogSelect = <T, S extends string | number>({
             {!isLoading && !options.length && (
               <div className={css.emptyState}>
                 <EmptyComponent
-                  title="Ничего не найдено"
-                  subtitle="Попробуйте изменить поисковый запрос"
+                  title={messages.dialogSelect.nothingFound}
+                  subtitle={messages.dialogSelect.tryDifferentQuery}
                 />
               </div>
             )}
@@ -358,11 +370,10 @@ export const DialogSelect = <T, S extends string | number>({
                 disabled={!canGoPrevious || isLoading}
                 onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
               >
-                Назад
+                {messages.common.back}
               </Button>
               <span className={css.pageInfo}>
-                Страница {page}
-                {totalPages ? ` из ${totalPages}` : ""}
+                {messages.dialogSelect.pageOf(page, totalPages)}
               </span>
               <Button
                 variant="secondary"
@@ -370,7 +381,7 @@ export const DialogSelect = <T, S extends string | number>({
                 disabled={!canGoNext || isLoading}
                 onClick={() => setPage((currentPage) => currentPage + 1)}
               >
-                Вперёд
+                {messages.common.next}
               </Button>
             </div>
             <div className={css.footerActions}>
@@ -383,11 +394,11 @@ export const DialogSelect = <T, S extends string | number>({
                     handleOpenChange(false);
                   }}
                 >
-                  {manualButtonText}
+                  {resolvedManualButtonText}
                 </Button>
               )}
               <Button variant="secondary" onClick={() => handleOpenChange(false)}>
-                {closeButtonText}
+                {resolvedCloseButtonText}
               </Button>
             </div>
           </DialogFooter>

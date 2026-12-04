@@ -5,6 +5,12 @@
 
 ## Unreleased
 
+- **feat:** `CozyUIProvider` / `useCozyUILocale` — словари `en-US` и `ru-RU`, partial `messages` overrides; дефолт locale — `en-US`.
+- **feat:** library-owned строки контролов читают locale; явные пропы по-прежнему override.
+- **breaking:** дефолтный язык chrome-строк библиотеки — `en-US` (раньше RU hardcoded); для RU: `<CozyUIProvider locale="ru-RU">`.
+- **feat:** `ApprovalRoute` — `removable` / `canAddStage` / `canAddApprover`; controls только при `editable && flag !== false && callback`.
+- **feat:** `ApprovalRoute` — проп `labels` для точечного override строк.
+- **fix:** `ApprovalRoute` — не показывать крестики удаления уровня/этапа без `onRemoveLevel` / `onRemoveStage`.
 - **feat:** `TreeDialogSelect` — проп `isNodeSelectable` для ограничения выбора узлов предикатом (компонуется с `leafConfirmOnly`).
 
 ## 1.0.8 - 2026-09-14

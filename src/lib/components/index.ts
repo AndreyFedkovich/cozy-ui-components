@@ -56,6 +56,7 @@ export { Label } from "./Label/Label";
 export {
   ApprovalRoute,
   type ApprovalRouteProps,
+  type ApprovalRouteLabels,
   type ApprovalLevel,
   type ApprovalStage,
   type Approver,

@@ -7,6 +7,7 @@ import {
   type HTMLAttributes,
   type KeyboardEvent,
 } from "react";
+import { useCozyUILocale } from "../../locale";
 import styles from "./Carousel.module.scss";
 
 type CarouselSharedProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
@@ -71,6 +72,7 @@ const pickCarouselSharedProps = <T extends { id: string | number; caption?: stri
 export const Carousel = <T extends { id: string | number; caption?: string }>(
   props: CarouselProps<T>,
 ) => {
+  const { messages } = useCozyUILocale();
   const slides = buildSlides(props);
   const slideCount = slides.length;
   const carouselSharedProps = pickCarouselSharedProps(props);
@@ -156,7 +158,7 @@ export const Carousel = <T extends { id: string | number; caption?: string }>(
             className={styles.carouselControl}
             type="button"
             onClick={previous}
-            aria-label="Previous slide"
+            aria-label={messages.carousel.prev}
           >
             <span className={styles.prevIcon} aria-hidden="true" />
           </button>
@@ -168,7 +170,7 @@ export const Carousel = <T extends { id: string | number; caption?: string }>(
                 className={index === activeIndex ? styles.activeIndicator : undefined}
                 type="button"
                 onClick={() => goToIndex(index)}
-                aria-label={`Go to slide ${index + 1}`}
+                aria-label={messages.carousel.goToSlide(index + 1)}
                 aria-current={index === activeIndex}
               />
             ))}
@@ -178,7 +180,7 @@ export const Carousel = <T extends { id: string | number; caption?: string }>(
             className={styles.carouselControl}
             type="button"
             onClick={next}
-            aria-label="Next slide"
+            aria-label={messages.carousel.next}
           >
             <span className={styles.nextIcon} aria-hidden="true" />
           </button>

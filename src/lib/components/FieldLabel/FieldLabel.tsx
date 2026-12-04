@@ -1,6 +1,7 @@
 import cn from "classnames";
 import { CircleHelp } from "lucide-react";
 import { useRef, type ReactNode } from "react";
+import { useCozyUILocale } from "../../locale";
 import { Label } from "../Label/Label";
 import labelCss from "../Label/Label.module.scss";
 import { TooltipLight } from "../TooltipLight/TooltipLight";
@@ -25,6 +26,7 @@ export const FieldLabel = ({
   className,
   labelClassName,
 }: FieldLabelProps) => {
+  const { messages } = useCozyUILocale();
   const tooltipTargetRef = useRef<HTMLButtonElement>(null);
   const content =
     typeof children === "string" && required ? `${children} *` : children;
@@ -42,7 +44,7 @@ export const FieldLabel = ({
           ref={tooltipTargetRef}
           type="button"
           className={css.helpIcon}
-          aria-label="Справка по полю"
+          aria-label={messages.fieldLabel.helpAria}
         >
           <CircleHelp className={css.helpIconSvg} aria-hidden />
         </button>

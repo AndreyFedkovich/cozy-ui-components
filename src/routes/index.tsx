@@ -33,6 +33,8 @@ import {
   type CustomOption,
   ApprovalRoute,
   type ApprovalLevel,
+  CozyUIProvider,
+  type CozyLocale,
 } from "../lib";
 import { DetailView } from "../lib";
 import {
@@ -421,6 +423,7 @@ function Index() {
     label: "Breadcrumb",
   });
 
+  const [locale, setLocale] = useState<CozyLocale>("en-US");
   const [routeEditable, setRouteEditable] = useState("view");
   const [approvalLevels, setApprovalLevels] = useState<ApprovalLevel[]>([
     {
@@ -431,6 +434,7 @@ function Index() {
         {
           id: "stg-1",
           name: "OPS",
+          removable: false,
           approvers: [
             { id: "a1", fullName: "T. Knopkin", status: "approved", actedAt: "02.03.26 12:05" },
           ],
@@ -438,6 +442,7 @@ function Index() {
         {
           id: "stg-2",
           name: "PMO",
+          removable: false,
           approvers: [
             { id: "a2", fullName: "T. Knopkin", status: "approved", actedAt: "02.03.26 12:05" },
           ],
@@ -448,16 +453,19 @@ function Index() {
       id: "lvl-2",
       name: "Approval",
       status: "current",
-      stages: [{ id: "stg-3", name: "L1 manager", approvers: [] }],
+      stages: [{ id: "stg-3", name: "L1 manager", removable: true, approvers: [] }],
     },
     {
       id: "lvl-3",
       name: "Execution",
       status: "pending",
+      canAddStage: false,
       stages: [
         {
           id: "stg-4",
           name: "OPS",
+          removable: false,
+          canAddApprover: false,
           approvers: [
             { id: "a3", fullName: "V. Chainikov" },
             { id: "a4", fullName: "L. Zefirtseva" },
@@ -469,7 +477,7 @@ function Index() {
         },
       ],
     },
-    { id: "lvl-4", name: "Completed", status: "pending", stages: [] },
+    { id: "lvl-4", name: "Completed", status: "pending", canAddStage: false, stages: [] },
   ]);
 
   const loadEmployees = useCallback(
@@ -732,6 +740,7 @@ function Index() {
   }, []);
 
   return (
+    <CozyUIProvider locale={locale}>
     <main className="relative min-h-screen overflow-hidden bg-gradient-to-b from-[#f4f7fa] via-white to-[#eef3fb] px-6 py-16 text-foreground md:px-10">
       {/* decorative blobs */}
       <div
@@ -746,9 +755,19 @@ function Index() {
       <div className="relative mx-auto max-w-6xl space-y-16">
         {/* HERO */}
         <header className="space-y-6">
-          <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-white/60 px-4 py-1.5 text-sm font-medium text-foreground backdrop-blur">
-            <span className="inline-block h-2 w-2 rounded-full bg-[#00a582]" />
-            v1.0 · @andreyfedkovich/cozy-ui · npm-ready
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex items-center gap-2 rounded-full border border-border/60 bg-white/60 px-4 py-1.5 text-sm font-medium text-foreground backdrop-blur">
+              <span className="inline-block h-2 w-2 rounded-full bg-[#00a582]" />
+              v1.0 · @andreyfedkovich/cozy-ui · npm-ready
+            </div>
+            <RadioGroupButton<CozyLocale>
+              options={[
+                { value: "en-US", label: "en-US" },
+                { value: "ru-RU", label: "ru-RU" },
+              ]}
+              value={locale}
+              onChange={setLocale}
+            />
           </div>
           <h1 className="bg-gradient-to-r from-[#001a3d] via-[#1f3a8a] to-[#4573d9] bg-clip-text text-5xl font-bold leading-tight tracking-tight text-transparent md:text-6xl">
             Cozy UI
@@ -2100,7 +2119,7 @@ function Index() {
           <div className="grid gap-6">
             <DemoSection
               title="ApprovalRoute · Approval route"
-              description="Levels and parallel stages with statuses, approvers, rejection reasons, and editing."
+              description="Edit mode: system stages (removable: false) hide delete; manual stages can be removed. No onRemoveLevel — level cross hidden. Locale via CozyUIProvider."
             >
               <div className="mb-5 flex items-center gap-4">
                 <span className="text-base font-medium text-foreground">Mode:</span>
@@ -2128,16 +2147,21 @@ function Index() {
                     },
                   ])
                 }
-                onRemoveLevel={(levelId) =>
-                  setApprovalLevels((prev) => prev.filter((l) => l.id !== levelId))
-                }
                 onAddStage={(levelId, name) =>
                   setApprovalLevels((prev) =>
                     prev.map((l) =>
                       l.id === levelId
                         ? {
                             ...l,
-                            stages: [...l.stages, { id: `stg-${Date.now()}`, name, approvers: [] }],
+                            stages: [
+                              ...l.stages,
+                              {
+                                id: `stg-${Date.now()}`,
+                                name,
+                                removable: true,
+                                approvers: [],
+                              },
+                            ],
                           }
                         : l,
                     ),
@@ -2237,5 +2261,6 @@ function Index() {
         </footer>
       </div>
     </main>
+    </CozyUIProvider>
   );
 }

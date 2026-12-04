@@ -9,6 +9,7 @@ import {
 import { Button } from "../Button/Button";
 import { DialogSelect, type DialogSelectLoadOptionsParams } from "../DialogSelect/DialogSelect";
 import { CheckIcon, CrossIcon, WarnIcon } from "../../icons";
+import { useCozyUILocale } from "../../locale";
 import type { CustomOption } from "../Select/Select";
 import css from "./ApprovalRoute.module.scss";
 
@@ -26,6 +27,10 @@ export type ApprovalStage = {
   id: string;
   name: string;
   approvers: Approver[];
+  /** When `false`, hide remove control even if editable. Default: allowed. */
+  removable?: boolean;
+  /** When `false`, hide add-approver control. Default: allowed. */
+  canAddApprover?: boolean;
 };
 
 export type ApprovalLevel = {
@@ -33,6 +38,28 @@ export type ApprovalLevel = {
   name: string;
   status: "completed" | "current" | "pending";
   stages: ApprovalStage[];
+  /** When `false`, hide remove control even if editable. Default: allowed. */
+  removable?: boolean;
+  /** When `false`, hide add-stage controls. Default: allowed. */
+  canAddStage?: boolean;
+};
+
+export type ApprovalRouteLabels = {
+  addStage?: string;
+  addLevel?: string;
+  removeLevel?: string;
+  removeStage?: string;
+  removeApprover?: string;
+  addApproverTitle?: string;
+  addApproverSearchPlaceholder?: string;
+  emptyApprover?: string;
+  rejectReasonPrefix?: string;
+  newLevelTitle?: string;
+  newLevelPlaceholder?: string;
+  newStageTitle?: string;
+  newStagePlaceholder?: string;
+  cancel?: string;
+  submitAdd?: string;
 };
 
 type LoadOptionsResult = { options: CustomOption<unknown, string>[]; total?: number };
@@ -43,6 +70,8 @@ export interface ApprovalRouteProps {
   title?: string;
   eyebrow?: string;
   className?: string;
+  /** Partial label overrides (wins over locale messages). */
+  labels?: ApprovalRouteLabels;
   loadApprovers?: (params: DialogSelectLoadOptionsParams) => Promise<LoadOptionsResult>;
   onAddLevel?: (name: string) => void;
   onRemoveLevel?: (levelId: string) => void;
@@ -62,16 +91,28 @@ const PlusIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
+function canShowControl(
+  editable: boolean,
+  flag: boolean | undefined,
+  hasCallback: boolean,
+) {
+  return editable && flag !== false && hasCallback;
+}
+
 function NameDialog({
   open,
   title,
   placeholder,
+  cancelLabel,
+  submitLabel,
   onSubmit,
   onClose,
 }: {
   open: boolean;
   title: string;
   placeholder: string;
+  cancelLabel: string;
+  submitLabel: string;
   onSubmit: (name: string) => void;
   onClose: () => void;
 }) {
@@ -108,10 +149,10 @@ function NameDialog({
           />
           <div className={css.dialogActions}>
             <Button variant="secondary" onClick={onClose}>
-              Отмена
+              {cancelLabel}
             </Button>
             <Button variant="primary" onClick={submit} disabled={!value.trim()}>
-              Добавить
+              {submitLabel}
             </Button>
           </div>
         </div>
@@ -123,9 +164,10 @@ function NameDialog({
 export const ApprovalRoute: React.FC<ApprovalRouteProps> = ({
   levels,
   editable = false,
-  title = "Маршрут согласования",
-  eyebrow = "Workflow",
+  title,
+  eyebrow,
   className,
+  labels,
   loadApprovers,
   onAddLevel,
   onRemoveLevel,
@@ -134,15 +176,40 @@ export const ApprovalRoute: React.FC<ApprovalRouteProps> = ({
   onAddApprover,
   onRemoveApprover,
 }) => {
+  const { messages } = useCozyUILocale();
+  const m = messages.approvalRoute;
+  const t = {
+    title: title ?? m.title,
+    eyebrow: eyebrow ?? m.eyebrow,
+    addStage: labels?.addStage ?? m.addStage,
+    addLevel: labels?.addLevel ?? m.addLevel,
+    removeLevel: labels?.removeLevel ?? m.removeLevel,
+    removeStage: labels?.removeStage ?? m.removeStage,
+    removeApprover: labels?.removeApprover ?? m.removeApprover,
+    addApproverTitle: labels?.addApproverTitle ?? m.addApproverTitle,
+    addApproverSearchPlaceholder:
+      labels?.addApproverSearchPlaceholder ?? m.addApproverSearchPlaceholder,
+    emptyApprover: labels?.emptyApprover ?? m.emptyApprover,
+    rejectReasonPrefix: labels?.rejectReasonPrefix ?? m.rejectReasonPrefix,
+    newLevelTitle: labels?.newLevelTitle ?? m.newLevelTitle,
+    newLevelPlaceholder: labels?.newLevelPlaceholder ?? m.newLevelPlaceholder,
+    newStageTitle: labels?.newStageTitle ?? m.newStageTitle,
+    newStagePlaceholder: labels?.newStagePlaceholder ?? m.newStagePlaceholder,
+    cancel: labels?.cancel ?? m.cancel,
+    submitAdd: labels?.submitAdd ?? m.submitAdd,
+  };
+
   const [addLevelOpen, setAddLevelOpen] = useState(false);
   const [addStageFor, setAddStageFor] = useState<string | null>(null);
+
+  const showAddLevel = editable && !!onAddLevel;
 
   return (
     <div className={cn(css.root, className)}>
       <div className={css.header}>
         <div className={css.headerText}>
-          <span className={css.eyebrow}>{eyebrow}</span>
-          <span className={css.title}>{title}</span>
+          <span className={css.eyebrow}>{t.eyebrow}</span>
+          <span className={css.title}>{t.title}</span>
         </div>
       </div>
 
@@ -154,6 +221,9 @@ export const ApprovalRoute: React.FC<ApprovalRouteProps> = ({
             [css.railLine_toCurrent]:
               level.status === "completed" && next?.status === "current",
           });
+
+          const showAddStage = canShowControl(editable, level.canAddStage, !!onAddStage);
+          const showRemoveLevel = canShowControl(editable, level.removable, !!onRemoveLevel);
 
           return (
             <div key={level.id} className={css.level}>
@@ -179,132 +249,146 @@ export const ApprovalRoute: React.FC<ApprovalRouteProps> = ({
                   >
                     {level.name}
                   </span>
-                  {editable && (
-                    <>
-                      <button
-                        type="button"
-                        className={css.iconButton}
-                        onClick={() => setAddStageFor(level.id)}
-                        aria-label="Добавить этап"
-                        title="Добавить этап"
-                      >
-                        <PlusIcon />
-                      </button>
-                      <button
-                        type="button"
-                        className={cn(css.iconButton, css.iconButton_danger)}
-                        onClick={() => onRemoveLevel?.(level.id)}
-                        aria-label="Удалить уровень"
-                        title="Удалить уровень"
-                      >
-                        <CrossIcon />
-                      </button>
-                    </>
+                  {showAddStage && (
+                    <button
+                      type="button"
+                      className={css.iconButton}
+                      onClick={() => setAddStageFor(level.id)}
+                      aria-label={t.addStage}
+                      title={t.addStage}
+                    >
+                      <PlusIcon />
+                    </button>
+                  )}
+                  {showRemoveLevel && (
+                    <button
+                      type="button"
+                      className={cn(css.iconButton, css.iconButton_danger)}
+                      onClick={() => onRemoveLevel?.(level.id)}
+                      aria-label={t.removeLevel}
+                      title={t.removeLevel}
+                    >
+                      <CrossIcon />
+                    </button>
                   )}
                 </div>
 
                 {level.stages.length > 0 && (
                   <div className={css.stages}>
-                    {level.stages.map((stage) => (
-                      <div
-                        key={stage.id}
-                        className={cn(css.stage, {
-                          [css.stage_current]: level.status === "current",
-                        })}
-                      >
-                        <div className={css.stageHeader}>
-                          <span className={css.stageName}>{stage.name}</span>
-                          <div className={css.stageActions}>
-                            {editable && (
-                              <>
-                                {loadApprovers ? (
-                                  <DialogSelect<unknown, string>
-                                    value={null}
-                                    placeholder=""
-                                    title="Добавить согласующего"
-                                    searchPlaceholder="Поиск сотрудника"
-                                    loadOptions={loadApprovers}
-                                    excludeIds={stage.approvers.map((a) => a.id)}
-                                    onChange={(person) =>
-                                      onAddApprover?.(level.id, stage.id, person)
-                                    }
-                                    className={css.approverPickerWrap}
-                                    inputClassName={css.approverPickerInput}
-                                    selectedOptionRender={() => <PlusIcon />}
-                                  />
-                                ) : null}
+                    {level.stages.map((stage) => {
+                      const showAddApprover = canShowControl(
+                        editable,
+                        stage.canAddApprover,
+                        !!loadApprovers,
+                      );
+                      const showRemoveStage = canShowControl(
+                        editable,
+                        stage.removable,
+                        !!onRemoveStage,
+                      );
+                      const showRemoveApprover = editable && !!onRemoveApprover;
+
+                      return (
+                        <div
+                          key={stage.id}
+                          className={cn(css.stage, {
+                            [css.stage_current]: level.status === "current",
+                          })}
+                        >
+                          <div className={css.stageHeader}>
+                            <span className={css.stageName}>{stage.name}</span>
+                            <div className={css.stageActions}>
+                              {showAddApprover && (
+                                <DialogSelect<unknown, string>
+                                  value={null}
+                                  placeholder=""
+                                  title={t.addApproverTitle}
+                                  searchPlaceholder={t.addApproverSearchPlaceholder}
+                                  loadOptions={loadApprovers!}
+                                  excludeIds={stage.approvers.map((a) => a.id)}
+                                  onChange={(person) =>
+                                    onAddApprover?.(level.id, stage.id, person)
+                                  }
+                                  className={css.approverPickerWrap}
+                                  inputClassName={css.approverPickerInput}
+                                  selectedOptionRender={() => <PlusIcon />}
+                                />
+                              )}
+                              {showRemoveStage && (
                                 <button
                                   type="button"
                                   className={cn(css.iconButton, css.iconButton_danger)}
                                   onClick={() => onRemoveStage?.(level.id, stage.id)}
-                                  aria-label="Удалить этап"
-                                  title="Удалить этап"
+                                  aria-label={t.removeStage}
+                                  title={t.removeStage}
                                 >
                                   <CrossIcon />
                                 </button>
-                              </>
-                            )}
+                              )}
+                            </div>
                           </div>
-                        </div>
 
-                        {stage.approvers.length === 0 ? (
-                          <span className={css.empty}>
-                            <WarnIcon />
-                            Согласующий не назначен
-                          </span>
-                        ) : (
-                          <div className={css.approvers}>
-                            {stage.approvers.map((a) => {
-                              const status = a.status ?? "pending";
-                              return (
-                                <div key={a.id} className={css.approver}>
-                                  <div className={css.approverMain}>
-                                    <span
-                                      className={cn(css.approverName, {
-                                        [css.approverName_pending]: status === "pending",
-                                        [css.approverName_approved]: status === "approved",
-                                        [css.approverName_rejected]: status === "rejected",
-                                      })}
-                                    >
-                                      {a.fullName}
-                                    </span>
-                                    {a.actedAt && status !== "pending" && (
-                                      <span className={css.approverDate}>{a.actedAt}</span>
-                                    )}
-                                    {status === "rejected" && a.rejectReason && (
-                                      <span className={css.rejectReason}>
-                                        Причина: {a.rejectReason}
+                          {stage.approvers.length === 0 ? (
+                            <span className={css.empty}>
+                              <WarnIcon />
+                              {t.emptyApprover}
+                            </span>
+                          ) : (
+                            <div className={css.approvers}>
+                              {stage.approvers.map((a) => {
+                                const status = a.status ?? "pending";
+                                return (
+                                  <div key={a.id} className={css.approver}>
+                                    <div className={css.approverMain}>
+                                      <span
+                                        className={cn(css.approverName, {
+                                          [css.approverName_pending]: status === "pending",
+                                          [css.approverName_approved]: status === "approved",
+                                          [css.approverName_rejected]: status === "rejected",
+                                        })}
+                                      >
+                                        {a.fullName}
                                       </span>
+                                      {a.actedAt && status !== "pending" && (
+                                        <span className={css.approverDate}>{a.actedAt}</span>
+                                      )}
+                                      {status === "rejected" && a.rejectReason && (
+                                        <span className={css.rejectReason}>
+                                          {t.rejectReasonPrefix} {a.rejectReason}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {showRemoveApprover && (
+                                      <button
+                                        type="button"
+                                        className={cn(css.iconButton, css.iconButton_danger)}
+                                        onClick={() =>
+                                          onRemoveApprover?.(level.id, stage.id, a.id)
+                                        }
+                                        aria-label={t.removeApprover}
+                                        title={t.removeApprover}
+                                      >
+                                        <CrossIcon />
+                                      </button>
                                     )}
                                   </div>
-                                  {editable && (
-                                    <button
-                                      type="button"
-                                      className={cn(css.iconButton, css.iconButton_danger)}
-                                      onClick={() => onRemoveApprover?.(level.id, stage.id, a.id)}
-                                      aria-label="Удалить согласующего"
-                                      title="Удалить согласующего"
-                                    >
-                                      <CrossIcon />
-                                    </button>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
 
-                {editable && (
+                {showAddStage && (
                   <button
                     type="button"
                     className={css.addStage}
                     onClick={() => setAddStageFor(level.id)}
                   >
-                    <PlusIcon /> Добавить этап
+                    <PlusIcon /> {t.addStage}
                   </button>
                 )}
               </div>
@@ -312,7 +396,7 @@ export const ApprovalRoute: React.FC<ApprovalRouteProps> = ({
           );
         })}
 
-        {editable && (
+        {showAddLevel && (
           <div className={css.level}>
             <div className={css.rail}>
               <span className={cn(css.marker)} aria-hidden />
@@ -323,7 +407,7 @@ export const ApprovalRoute: React.FC<ApprovalRouteProps> = ({
                 className={cn(css.addStage, css.addLevel)}
                 onClick={() => setAddLevelOpen(true)}
               >
-                <PlusIcon /> Добавить уровень
+                <PlusIcon /> {t.addLevel}
               </button>
             </div>
           </div>
@@ -332,16 +416,20 @@ export const ApprovalRoute: React.FC<ApprovalRouteProps> = ({
 
       <NameDialog
         open={addLevelOpen}
-        title="Новый уровень"
-        placeholder="Название уровня"
+        title={t.newLevelTitle}
+        placeholder={t.newLevelPlaceholder}
+        cancelLabel={t.cancel}
+        submitLabel={t.submitAdd}
         onClose={() => setAddLevelOpen(false)}
         onSubmit={(name) => onAddLevel?.(name)}
       />
 
       <NameDialog
         open={addStageFor !== null}
-        title="Новый этап"
-        placeholder="Название этапа"
+        title={t.newStageTitle}
+        placeholder={t.newStagePlaceholder}
+        cancelLabel={t.cancel}
+        submitLabel={t.submitAdd}
         onClose={() => setAddStageFor(null)}
         onSubmit={(name) => addStageFor && onAddStage?.(addStageFor, name)}
       />

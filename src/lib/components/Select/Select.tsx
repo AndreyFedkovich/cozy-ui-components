@@ -13,6 +13,7 @@ import { FieldLabel } from "../FieldLabel/FieldLabel";
 import { Spinner } from "../Spinner/Spinner";
 import { EmptyComponent } from "../EmptyComponent/EmptyComponent";
 import { ArrowDownIcon, SearchIcon, CrossIcon } from "../../icons";
+import { useCozyUILocale } from "../../locale";
 import { Button } from "../Button/Button";
 import { Tag } from "../Tag/Tag";
 import css from "./Select.module.scss";
@@ -401,6 +402,7 @@ export const Select = <T, S extends string | number>({
   createOption,
   showDropdown = true,
 }: CustomSelectProps<T, S>) => {
+  const { messages } = useCozyUILocale();
   const field = useFieldPresentation({
     error,
     suppressError,
@@ -824,7 +826,7 @@ export const Select = <T, S extends string | number>({
                     commitCreate(searchValue);
                   }}
                 >
-                  Добавить
+                  {messages.common.add}
                 </Button>
                 {(onClear && hasValue) || showArrow ? (
                   <div className={css.divider}>

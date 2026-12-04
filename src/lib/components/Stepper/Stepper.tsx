@@ -1,6 +1,7 @@
 import cn from "classnames";
 import React, { ReactNode, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { CheckIcon } from "../../icons";
+import { useCozyUILocale } from "../../locale";
 import css from "./Stepper.module.scss";
 
 export type StepperItem = {
@@ -25,6 +26,7 @@ export const Stepper: React.FC<StepperProps> = ({
   labelMaxWidth = 140,
   className,
 }) => {
+  const { messages } = useCozyUILocale();
   const isClickable = Boolean(onChange);
   const hasAnyLabels = items.some((item) => Boolean(item.label));
   const lastIndex = items.length - 1;
@@ -115,7 +117,9 @@ export const Stepper: React.FC<StepperProps> = ({
             disabled={!isClickable}
             onClick={() => onChange?.(index)}
             aria-current={isCurrent ? "step" : undefined}
-            aria-label={typeof item.label === "string" ? item.label : `Шаг ${index + 1}`}
+            aria-label={
+              typeof item.label === "string" ? item.label : messages.stepper.step(index + 1)
+            }
           >
             {stepContent}
           </button>

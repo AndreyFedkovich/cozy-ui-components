@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from "react";
 import cn from "classnames";
+import { useCozyUILocale } from "../../locale";
 import { TooltipDark } from "../TooltipDark/Tooltip";
 import ArrowDownIcon from "../../icons/arrowDown.svg?react";
 import css from "./SideNav.module.scss";
@@ -266,6 +267,7 @@ const SideNavBase: FC<SideNavProps> = ({
   collapsedWidth,
   className,
 }) => {
+  const { messages } = useCozyUILocale();
   const [internalActive, setInternalActive] = useState<string | undefined>(defaultActiveId);
   const isActiveControlled = activeId !== undefined;
   const currentActive = isActiveControlled ? activeId : internalActive;
@@ -426,8 +428,8 @@ const SideNavBase: FC<SideNavProps> = ({
               type="button"
               className={css.collapseBtn}
               onClick={toggleCollapsed}
-              aria-label={collapsed ? "Развернуть" : "Свернуть"}
-              title={collapsed ? "Развернуть" : "Свернуть"}
+              aria-label={collapsed ? messages.sideNav.expand : messages.sideNav.collapse}
+              title={collapsed ? messages.sideNav.expand : messages.sideNav.collapse}
             >
               <span className={cn(css.collapseIcon, collapsed && css.collapseIcon_rot)} aria-hidden>
                 <ArrowDownIcon width={12} height={12} />

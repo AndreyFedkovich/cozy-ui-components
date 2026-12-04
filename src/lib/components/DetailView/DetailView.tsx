@@ -9,6 +9,7 @@ import {
   type CSSProperties,
 } from "react";
 import cn from "classnames";
+import { useCozyUILocale } from "../../locale";
 import { CopyTextTrigger } from "../CopyTextTrigger/CopyTextTrigger";
 import { EmptyComponent } from "../EmptyComponent/EmptyComponent";
 import { Spinner } from "../Spinner/Spinner";
@@ -94,9 +95,11 @@ const FieldRow: FC<FieldComponentProps> = ({
   render,
   hidden,
   span,
-  emptyPlaceholder = "—",
+  emptyPlaceholder,
   className,
 }) => {
+  const { messages } = useCozyUILocale();
+  const resolvedEmptyPlaceholder = emptyPlaceholder ?? messages.common.emptyDash;
   const [copied, setCopied] = useState(false);
 
   const handleCopy = useCallback(() => {
@@ -112,7 +115,7 @@ const FieldRow: FC<FieldComponentProps> = ({
 
   const resolvedValue = children ?? value;
   const displayValue = isEmptyValue(resolvedValue) ? (
-    <span className={css.empty}>{emptyPlaceholder}</span>
+    <span className={css.empty}>{resolvedEmptyPlaceholder}</span>
   ) : (
     resolvedValue
   );
@@ -141,7 +144,7 @@ const FieldRow: FC<FieldComponentProps> = ({
                   iconOnly
                   copied={copied}
                   onClick={handleCopy}
-                  ariaLabel="Скопировать значение"
+                  ariaLabel={messages.detailView.copyAria}
                 />
               </span>
             </>
